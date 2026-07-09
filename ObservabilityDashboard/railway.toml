@@ -1,0 +1,15 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+
+# Railway does not read env vars from this file. Set these as Service Variables:
+#   VLLM_ENDPOINT, VLLM_MODEL_NAME              (read by the Express server at runtime)
+#   VITE_GRAFANA_URL, VITE_GRAFANA_DASHBOARD_UID,
+#   VITE_GRAFANA_DASHBOARD_SLUG                 (must ALSO be set as Build Args,
+#                                                 since Vite inlines them at build time)
