@@ -22,6 +22,24 @@ for a quick loopback-only local test, but not once the service has a public doma
 `ObservabilityDashboard`'s traffic generator reads the same key from its own
 `VLLM_API_KEY` env var and sends it as a bearer token (see its README).
 
+## Configurable engine behavior
+
+These map to the four things this PoC is meant to let you observe. Each is a
+deploy-time setting (env var → `vllm serve` flag in `entrypoint.sh`) — changing one
+means restarting/redeploying this service, then generating traffic from
+`ObservabilityDashboard` to see the effect in Grafana:
+
+| Concept | Env var | Flag | Notes |
+|---|---|---|---|
+| Context capping | `MAX_MODEL_LEN` | `--max-model-len` | Max prompt+generation tokens the engine accepts. `ObservabilityDashboard`'s "target context length" knob lets you approach/exceed this. |
+| Continuous batching | `MAX_NUM_SEQS` | `--max-num-seqs` | Max sequences scheduled together per step. Pair with `ObservabilityDashboard`'s concurrency knob — throughput should keep climbing with concurrency up to roughly this value, then flatten. |
+| Prefix caching | `ENABLE_PREFIX_CACHING` | `--enable-prefix-caching` / `--no-enable-prefix-caching` | Blank = vLLM auto-decides (on by default for most models). Watch `vllm:prefix_cache_hits_total` / `vllm:prefix_cache_queries_total` in Grafana while running the dashboard's "shared prefix" traffic mode. |
+| PagedAttention | `BLOCK_SIZE` | `--block-size` | KV-cache block size in tokens; blank = vLLM's default. CPU docs recommend multiples of 32. Smaller blocks waste less memory per sequence but add scheduling overhead — more visible under the dashboard's high-`max_tokens` scenario. |
+
+`ENABLE_CHUNKED_PREFILL` (`--enable-chunked-prefill`/`--no-enable-chunked-prefill`) is
+also exposed — it's what keeps continuous batching responsive when a long prompt
+(prefill) would otherwise block in-flight decodes for a whole step.
+
 ## Resource requirements (CPU-only PoC)
 
 Qwen3-1.7B in bf16 is ~3.4 GB of weights, plus `VLLM_CPU_KVCACHE_SPACE` (default 4 GiB)
@@ -63,9 +81,10 @@ the first request can take a while.
    directory, builder = Dockerfile.
 2. It will pick up `railway.toml` for build/healthcheck/restart settings automatically.
 3. Set Service Variables to override the defaults baked into the `Dockerfile`
-   (`MODEL_NAME`, `VLLM_DTYPE`, `MAX_MODEL_LEN`, `MAX_NUM_SEQS`,
-   `VLLM_CPU_KVCACHE_SPACE`, `VLLM_CPU_OMP_THREADS_BIND`, `HF_TOKEN`). **Set
-   `VLLM_API_KEY` to a strong random value** — see Authentication above.
+   (`MODEL_NAME`, `VLLM_DTYPE`, `MAX_MODEL_LEN`, `MAX_NUM_SEQS`, `BLOCK_SIZE`,
+   `ENABLE_PREFIX_CACHING`, `ENABLE_CHUNKED_PREFILL`, `VLLM_CPU_KVCACHE_SPACE`,
+   `VLLM_CPU_OMP_THREADS_BIND`, `HF_TOKEN`). **Set `VLLM_API_KEY` to a strong random
+   value** — see Authentication above.
 4. Enable **Public Networking** on the service and note the generated
    `*.up.railway.app` domain — you'll need it for:
    - `ObservabilityBackend/prometheus/prometheus.yml` (scrape target)

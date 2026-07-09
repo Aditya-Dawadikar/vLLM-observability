@@ -10,7 +10,8 @@ restartPolicyMaxRetries = 3
 
 # Railway does not read env vars from this file. Set these as Service Variables
 # in the Railway dashboard (or via `railway variables set`) instead:
-#   MODEL_NAME, VLLM_DTYPE, MAX_MODEL_LEN, MAX_NUM_SEQS,
+#   MODEL_NAME, VLLM_DTYPE, MAX_MODEL_LEN, MAX_NUM_SEQS, BLOCK_SIZE,
+#   ENABLE_PREFIX_CACHING, ENABLE_CHUNKED_PREFILL,
 #   VLLM_CPU_KVCACHE_SPACE, VLLM_CPU_OMP_THREADS_BIND, HF_TOKEN
 # The Dockerfile ENV defaults below are used if a variable is left unset.
 #
