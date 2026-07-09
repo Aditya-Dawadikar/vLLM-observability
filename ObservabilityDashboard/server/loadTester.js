@@ -1,7 +1,24 @@
+import { randomPrompt, randomSharedPrefixPrompt, padToApproxTokens } from "./prompts.js";
+
 const VLLM_ENDPOINT = process.env.VLLM_ENDPOINT || "http://localhost:8000";
 const VLLM_MODEL_NAME = process.env.VLLM_MODEL_NAME || "Qwen/Qwen3-1.7B";
 const VLLM_API_KEY = process.env.VLLM_API_KEY || "";
 const MAX_RECENT_ERRORS = 5;
+
+function buildPrompt(trafficMode, fixedPrompt, targetContextTokens) {
+  let base;
+  switch (trafficMode) {
+    case "random":
+      base = randomPrompt();
+      break;
+    case "shared-prefix":
+      base = randomSharedPrefixPrompt();
+      break;
+    default:
+      base = fixedPrompt;
+  }
+  return padToApproxTokens(base, targetContextTokens);
+}
 
 const state = {
   running: false,
@@ -50,10 +67,11 @@ async function sendOneRequest(prompt, maxTokens) {
   return latencyMs;
 }
 
-async function worker(totalRequests, prompt, maxTokens) {
+async function worker(totalRequests, trafficMode, fixedPrompt, targetContextTokens, maxTokens) {
   while (!state.stopRequested && state.sent < totalRequests) {
     state.sent += 1;
     try {
+      const prompt = buildPrompt(trafficMode, fixedPrompt, targetContextTokens);
       const latencyMs = await sendOneRequest(prompt, maxTokens);
       state.completed += 1;
       state.latencies.push(latencyMs);
@@ -67,14 +85,22 @@ async function worker(totalRequests, prompt, maxTokens) {
   }
 }
 
-export function startLoadTest({ concurrency, totalRequests, prompt, maxTokens }) {
+export function startLoadTest({
+  concurrency,
+  totalRequests,
+  prompt,
+  maxTokens,
+  trafficMode,
+  targetContextTokens
+}) {
   if (state.running) {
     throw new Error("A load test is already running");
   }
   reset();
+  state.trafficMode = trafficMode;
 
   const workers = Array.from({ length: Math.min(concurrency, totalRequests) }, () =>
-    worker(totalRequests, prompt, maxTokens)
+    worker(totalRequests, trafficMode, prompt, targetContextTokens, maxTokens)
   );
 
   Promise.all(workers).finally(() => {
@@ -99,6 +125,7 @@ export function getStatus() {
     avgLatencyMs,
     recentErrors: state.recentErrors,
     targetUrl: state.targetUrl,
+    trafficMode: state.trafficMode || "fixed",
     elapsedMs: state.startedAt ? Date.now() - state.startedAt : 0
   };
 }
