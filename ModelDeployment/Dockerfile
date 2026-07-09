@@ -13,7 +13,7 @@ ENV MODEL_NAME=Qwen/Qwen3-1.7B \
     VLLM_CPU_KVCACHE_SPACE=4 \
     VLLM_CPU_OMP_THREADS_BIND=auto \
     HF_HOME=/app/.cache/huggingface \
-    VLLM_LOGGING_LEVEL=DEBUG
+    VLLM_LOGGING_LEVEL=INFO
 
 COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh

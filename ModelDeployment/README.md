@@ -10,6 +10,18 @@ step and image builds stay fast.
 - `GET /health` — liveness check (used as the Railway healthcheck)
 - `GET /metrics` — Prometheus metrics (scraped by `ObservabilityBackend`)
 
+## Authentication
+
+If `VLLM_API_KEY` is set, vLLM requires `Authorization: Bearer <key>` on every `/v1/*`
+route. `/health` and `/metrics` are never guarded (vLLM excludes them from the auth
+middleware), so Prometheus scraping and Railway healthchecks keep working either way.
+
+**Set `VLLM_API_KEY` before enabling Public Networking on Railway.** Without it, this
+is an unauthenticated LLM inference API reachable by anyone with the URL — that's fine
+for a quick loopback-only local test, but not once the service has a public domain.
+`ObservabilityDashboard`'s traffic generator reads the same key from its own
+`VLLM_API_KEY` env var and sends it as a bearer token (see its README).
+
 ## Resource requirements (CPU-only PoC)
 
 Qwen3-1.7B in bf16 is ~3.4 GB of weights, plus `VLLM_CPU_KVCACHE_SPACE` (default 4 GiB)
@@ -19,6 +31,12 @@ and is exactly the kind of latency the Grafana dashboards are meant to visualize
 
 If the service gets OOM-killed, lower `VLLM_CPU_KVCACHE_SPACE` (e.g. `2`) or reduce
 `MAX_NUM_SEQS`.
+
+## Logging
+
+Defaults to `VLLM_LOGGING_LEVEL=INFO`. Only bump this to `DEBUG` for local
+troubleshooting — debug logs can include request content, and this service is meant to
+end up with a public Railway domain.
 
 ## Run locally
 
@@ -44,9 +62,10 @@ the first request can take a while.
 1. Create a new Railway service from this folder (`ModelDeployment/`) as the root
    directory, builder = Dockerfile.
 2. It will pick up `railway.toml` for build/healthcheck/restart settings automatically.
-3. Optionally set Service Variables to override the defaults baked into the
-   `Dockerfile` (`MODEL_NAME`, `VLLM_DTYPE`, `MAX_MODEL_LEN`, `MAX_NUM_SEQS`,
-   `VLLM_CPU_KVCACHE_SPACE`, `VLLM_CPU_OMP_THREADS_BIND`, `HF_TOKEN`).
+3. Set Service Variables to override the defaults baked into the `Dockerfile`
+   (`MODEL_NAME`, `VLLM_DTYPE`, `MAX_MODEL_LEN`, `MAX_NUM_SEQS`,
+   `VLLM_CPU_KVCACHE_SPACE`, `VLLM_CPU_OMP_THREADS_BIND`, `HF_TOKEN`). **Set
+   `VLLM_API_KEY` to a strong random value** — see Authentication above.
 4. Enable **Public Networking** on the service and note the generated
    `*.up.railway.app` domain — you'll need it for:
    - `ObservabilityBackend/prometheus/prometheus.yml` (scrape target)

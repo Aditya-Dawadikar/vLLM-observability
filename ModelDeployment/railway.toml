@@ -13,3 +13,6 @@ restartPolicyMaxRetries = 3
 #   MODEL_NAME, VLLM_DTYPE, MAX_MODEL_LEN, MAX_NUM_SEQS,
 #   VLLM_CPU_KVCACHE_SPACE, VLLM_CPU_OMP_THREADS_BIND, HF_TOKEN
 # The Dockerfile ENV defaults below are used if a variable is left unset.
+#
+# REQUIRED before enabling Public Networking: VLLM_API_KEY. Without it, /v1/*
+# is an unauthenticated LLM API open to the internet. See README.md.

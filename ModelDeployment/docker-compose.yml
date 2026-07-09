@@ -3,7 +3,10 @@ services:
     build: .
     container_name: vllm-model
     ports:
-      - "8000:8000"
+      # Loopback-only by default: this is an unauthenticated-by-default inference
+      # API unless VLLM_API_KEY is set below. Only widen this if you also set
+      # VLLM_API_KEY, or you're intentionally testing on a trusted local network.
+      - "127.0.0.1:8000:8000"
     environment:
       - MODEL_NAME=${MODEL_NAME:-Qwen/Qwen3-1.7B}
       - VLLM_DTYPE=${VLLM_DTYPE:-bfloat16}
@@ -11,16 +14,20 @@ services:
       - MAX_NUM_SEQS=${MAX_NUM_SEQS:-16}
       - VLLM_CPU_KVCACHE_SPACE=${VLLM_CPU_KVCACHE_SPACE:-4}
       - VLLM_CPU_OMP_THREADS_BIND=${VLLM_CPU_OMP_THREADS_BIND:-auto}
+      - VLLM_API_KEY=${VLLM_API_KEY:-}
       - HF_TOKEN=${HF_TOKEN:-}
-      - VLLM_LOGGING_LEVEL=${VLLM_LOGGING_LEVEL:-DEBUG}
+      - VLLM_LOGGING_LEVEL=${VLLM_LOGGING_LEVEL:-INFO}
       - PORT=8000
     volumes:
       - hf-cache:/app/.cache/huggingface
     shm_size: "4gb"
     cap_add:
+      # Addresses the "get_mempolicy: Operation not permitted" NUMA warning vLLM
+      # logs in containers. We deliberately do NOT set seccomp=unconfined (vLLM's
+      # docs suggest it for the migrate_pages NUMA optimization too) since that
+      # disables the syscall filter entirely; the KV-cache/thread-binding perf
+      # hit from leaving it enabled is an acceptable trade for a PoC.
       - SYS_NICE
-    security_opt:
-      - seccomp=unconfined
 
 volumes:
   hf-cache:
