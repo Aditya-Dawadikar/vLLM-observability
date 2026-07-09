@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: vllm
+    metrics_path: /metrics
+    # Local docker-compose testing (ModelDeployment running on the host via `docker compose up`):
+    static_configs:
+      - targets: ["host.docker.internal:8000"]
+
+    # Railway deployment: point this at the public domain of the ModelDeployment
+    # service (Railway > ModelDeployment service > Settings > Networking > Public Networking),
+    # and uncomment scheme: https below.
+    # scheme: https
+    # static_configs:
+    #   - targets: ["<MODEL_DEPLOYMENT_PUBLIC_DOMAIN>"]
