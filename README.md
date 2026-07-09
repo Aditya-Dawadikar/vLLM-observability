@@ -81,8 +81,9 @@ caching" sends requests sharing one long prompt prefix so Grafana's new "Prefix 
 Hit Rate" panel actually moves. The underlying engine settings themselves
 (`ENABLE_PREFIX_CACHING`, `BLOCK_SIZE`, `MAX_MODEL_LEN`, `MAX_NUM_SEQS`,
 `ENABLE_CHUNKED_PREFILL`) are deploy-time env vars on `ModelDeployment` — see its
-README's "Configurable engine behavior" table. Traffic also has a "Random" mode
-(varied prompts from a bundled dataset) alongside the original fixed-prompt behavior.
+README's "Configurable engine behavior" table. Prompts are drawn server-side from a
+bundled dataset (see `server/prompts.js`) — either fully random per request, or a
+shared prefix with a short random suffix — so no prompt text is entered in the UI.
 
 ## What's real vs. stretch goal here
 

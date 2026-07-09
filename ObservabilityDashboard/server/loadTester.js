@@ -5,18 +5,8 @@ const VLLM_MODEL_NAME = process.env.VLLM_MODEL_NAME || "Qwen/Qwen3-1.7B";
 const VLLM_API_KEY = process.env.VLLM_API_KEY || "";
 const MAX_RECENT_ERRORS = 5;
 
-function buildPrompt(trafficMode, fixedPrompt, targetContextTokens) {
-  let base;
-  switch (trafficMode) {
-    case "random":
-      base = randomPrompt();
-      break;
-    case "shared-prefix":
-      base = randomSharedPrefixPrompt();
-      break;
-    default:
-      base = fixedPrompt;
-  }
+function buildPrompt(trafficMode, targetContextTokens) {
+  const base = trafficMode === "shared-prefix" ? randomSharedPrefixPrompt() : randomPrompt();
   return padToApproxTokens(base, targetContextTokens);
 }
 
@@ -67,11 +57,11 @@ async function sendOneRequest(prompt, maxTokens) {
   return latencyMs;
 }
 
-async function worker(totalRequests, trafficMode, fixedPrompt, targetContextTokens, maxTokens) {
+async function worker(totalRequests, trafficMode, targetContextTokens, maxTokens) {
   while (!state.stopRequested && state.sent < totalRequests) {
     state.sent += 1;
     try {
-      const prompt = buildPrompt(trafficMode, fixedPrompt, targetContextTokens);
+      const prompt = buildPrompt(trafficMode, targetContextTokens);
       const latencyMs = await sendOneRequest(prompt, maxTokens);
       state.completed += 1;
       state.latencies.push(latencyMs);
@@ -88,7 +78,6 @@ async function worker(totalRequests, trafficMode, fixedPrompt, targetContextToke
 export function startLoadTest({
   concurrency,
   totalRequests,
-  prompt,
   maxTokens,
   trafficMode,
   targetContextTokens
@@ -100,7 +89,7 @@ export function startLoadTest({
   state.trafficMode = trafficMode;
 
   const workers = Array.from({ length: Math.min(concurrency, totalRequests) }, () =>
-    worker(totalRequests, trafficMode, prompt, targetContextTokens, maxTokens)
+    worker(totalRequests, trafficMode, targetContextTokens, maxTokens)
   );
 
   Promise.all(workers).finally(() => {
@@ -125,7 +114,7 @@ export function getStatus() {
     avgLatencyMs,
     recentErrors: state.recentErrors,
     targetUrl: state.targetUrl,
-    trafficMode: state.trafficMode || "fixed",
+    trafficMode: state.trafficMode || "random",
     elapsedMs: state.startedAt ? Date.now() - state.startedAt : 0
   };
 }

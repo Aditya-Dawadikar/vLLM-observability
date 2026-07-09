@@ -11,7 +11,7 @@ const DASHBOARD_API_KEY = process.env.DASHBOARD_API_KEY || "";
 const app = express();
 app.use(express.json());
 
-const TRAFFIC_MODES = new Set(["fixed", "random", "shared-prefix"]);
+const TRAFFIC_MODES = new Set(["random", "shared-prefix"]);
 
 function clamp(value, min, max, fallback) {
   const n = Number(value);
@@ -46,18 +46,13 @@ app.post("/api/loadtest/start", (req, res) => {
   const concurrency = clamp(body.concurrency, 1, 64, 4);
   const totalRequests = clamp(body.totalRequests, 1, 5000, 50);
   const maxTokens = clamp(body.maxTokens, 1, 2048, 128);
-  const prompt =
-    typeof body.prompt === "string" && body.prompt.trim()
-      ? body.prompt.trim()
-      : "Explain what an observability stack is in two sentences.";
-  const trafficMode = TRAFFIC_MODES.has(body.trafficMode) ? body.trafficMode : "fixed";
+  const trafficMode = TRAFFIC_MODES.has(body.trafficMode) ? body.trafficMode : "random";
   const targetContextTokens = clamp(body.targetContextTokens, 0, 32000, 0);
 
   try {
     startLoadTest({
       concurrency,
       totalRequests,
-      prompt,
       maxTokens,
       trafficMode,
       targetContextTokens

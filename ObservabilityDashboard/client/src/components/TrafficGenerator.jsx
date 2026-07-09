@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-const DEFAULT_PROMPT = "Explain what an observability stack is in two sentences.";
 const DASHBOARD_KEY_STORAGE = "vllm-observability-dashboard-key";
 
 // Presets map the four vLLM engine concepts this PoC is meant to demonstrate to
@@ -51,7 +50,6 @@ const SCENARIOS = {
 };
 
 const TRAFFIC_MODE_LABELS = {
-  fixed: "Fixed prompt (same prompt every request)",
   random: "Random (a different dataset prompt every request)",
   "shared-prefix": "Shared prefix (common context + random short question)"
 };
@@ -61,8 +59,7 @@ export default function TrafficGenerator() {
     concurrency: 4,
     totalRequests: 50,
     maxTokens: 128,
-    prompt: DEFAULT_PROMPT,
-    trafficMode: "fixed",
+    trafficMode: "random",
     targetContextTokens: 0
   });
   const [scenario, setScenario] = useState("custom");
@@ -202,15 +199,6 @@ export default function TrafficGenerator() {
             </option>
           ))}
         </select>
-      </div>
-
-      <div className="field">
-        <label>Prompt {form.trafficMode !== "fixed" && "(ignored in this traffic mode)"}</label>
-        <textarea
-          value={form.prompt}
-          onChange={handleChange("prompt")}
-          disabled={running || form.trafficMode !== "fixed"}
-        />
       </div>
 
       <div className="row">

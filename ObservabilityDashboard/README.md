@@ -2,7 +2,7 @@
 
 React (Vite) UI with:
 
-- **Traffic generator** — a form (concurrency, request count, prompt, max tokens) that
+- **Traffic generator** — a form (concurrency, request count, traffic mode, max tokens) that
   drives synthetic load against the `ModelDeployment` vLLM server. The actual requests
   are fired from the Express server (`server/loadTester.js`), not the browser, so there
   are no CORS issues hitting the vLLM endpoint and the load survives the page reloading.
@@ -33,7 +33,7 @@ npm run dev:server   # terminal 1
 npm run dev:client   # terminal 2
 ```
 
-Open http://localhost:5173, set concurrency/requests/prompt, and hit **Start traffic**.
+Open http://localhost:5173, set concurrency/requests/traffic mode, and hit **Start traffic**.
 Watch the numbers move in Grafana (`http://localhost:3000`) after a few seconds.
 
 ## Production build (what the Dockerfile does)
