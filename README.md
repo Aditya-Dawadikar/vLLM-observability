@@ -36,13 +36,20 @@ Each folder has its own README with local-dev and Railway deployment steps.
 
 ## Deployment order
 
-The services have a dependency chain, so deploy in this order:
+The services have a dependency chain, so deploy in this order. **Set `VLLM_API_KEY`
+on `ModelDeployment` before enabling its Public Networking** — see that folder's
+README; it's an unauthenticated LLM API otherwise.
 
 1. **`ModelDeployment`** → note its public Railway domain.
-2. **`ObservabilityBackend`** → edit `prometheus/prometheus.yml` to scrape that domain,
-   then deploy → note Grafana's public Railway domain.
-3. **`ObservabilityDashboard`** → set `VLLM_ENDPOINT` (from step 1) and
-   `VITE_GRAFANA_URL` (from step 2), then deploy.
+2. **`ObservabilityBackend`** → edit `prometheus/prometheus.yml` to scrape that domain
+   (comment out the `host.docker.internal` block, uncomment the Railway/`https` one),
+   set a real `GF_ADMIN_PASSWORD`, then deploy → note Grafana's public Railway domain.
+3. **`ObservabilityDashboard`** → set `VLLM_ENDPOINT`/`VLLM_API_KEY` (from step 1) and
+   `VITE_GRAFANA_URL` (from step 2) as build args/service variables, then deploy →
+   note its public domain.
+4. Go back to `ObservabilityBackend` and set `DASHBOARD_ORIGIN` (step 3's domain) plus
+   `GF_COOKIE_SAMESITE=none`/`GF_COOKIE_SECURE=true` on Grafana, so the CSP allows the
+   dashboard to iframe it.
 
 ## Local dev (no Railway)
 
