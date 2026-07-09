@@ -8,7 +8,11 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "9090:9090"
+      # Loopback-only: --web.enable-remote-write-receiver is an unauthenticated
+      # write endpoint (needed so Tempo's metrics_generator can push service-graph
+      # data). Tempo reaches it over the internal compose network regardless of
+      # this host port binding, so this only limits access from other machines.
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus-data:/prometheus
@@ -19,9 +23,12 @@ services:
     command:
       - "-config.file=/etc/tempo.yaml"
     ports:
-      - "3200:3200"   # Tempo query API
-      - "4317:4317"   # OTLP gRPC receiver
-      - "4318:4318"   # OTLP HTTP receiver
+      # Loopback-only by default. Widen only if a ModelDeployment instance running
+      # outside this compose project (e.g. its own `docker compose up` on the same
+      # host) needs to reach the OTLP receivers via a host-published port.
+      - "127.0.0.1:3200:3200"   # Tempo query API
+      - "127.0.0.1:4317:4317"   # OTLP gRPC receiver
+      - "127.0.0.1:4318:4318"   # OTLP HTTP receiver
     volumes:
       - ./tempo/tempo.yaml:/etc/tempo.yaml
       - tempo-data:/var/tempo
@@ -36,14 +43,21 @@ services:
       - "3000:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=${GF_ADMIN_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD=${GF_ADMIN_PASSWORD:-admin}
-      # Anonymous viewer access + iframe embedding so ObservabilityDashboard (a
-      # different origin) can embed the dashboard without a login prompt.
+      # No fallback on purpose: compose refuses to start rather than run with a
+      # guessable admin password. Set GF_ADMIN_PASSWORD in .env.
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_ADMIN_PASSWORD:?Set GF_ADMIN_PASSWORD in .env to a real password before starting}
+      # Anonymous viewer access so ObservabilityDashboard (a different origin) can
+      # embed the dashboard without a login prompt. GF_SECURITY_ALLOW_EMBEDDING
+      # drops Grafana's X-Frame-Options:deny (which has no per-origin allow-list);
+      # the CSP frame-ancestors directive below is what actually restricts
+      # embedding to DASHBOARD_ORIGIN specifically.
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
       - GF_SECURITY_ALLOW_EMBEDDING=true
-      - GF_SECURITY_COOKIE_SAMESITE=${GF_COOKIE_SAMESITE:-lax}
-      - GF_SECURITY_COOKIE_SECURE=${GF_COOKIE_SECURE:-false}
+      - GF_SECURITY_CONTENT_SECURITY_POLICY=true
+      - GF_SECURITY_CONTENT_SECURITY_POLICY_TEMPLATE=script-src 'self' 'unsafe-eval' 'unsafe-inline' 'strict-dynamic' $$NONCE;object-src 'none';font-src 'self';style-src 'self' 'unsafe-inline' blob:;img-src * data:;base-uri 'self';connect-src 'self' grafana.com ws://$$ROOT_PATH wss://$$ROOT_PATH;manifest-src 'self';media-src 'none';form-action 'self';frame-ancestors 'self' ${DASHBOARD_ORIGIN:-http://localhost:5173}
+      - GF_SECURITY_COOKIE_SAMESITE=${GF_COOKIE_SAMESITE:-strict}
+      - GF_SECURITY_COOKIE_SECURE=${GF_COOKIE_SECURE:-true}
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning
       - ./grafana/dashboards:/etc/grafana/dashboards

@@ -12,14 +12,15 @@ repo and auto-provisioned (no manual import needed):
 ## Run locally
 
 ```bash
-cp .env.example .env
+cp .env.example .env   # set a real GF_ADMIN_PASSWORD — compose refuses to start without it
 docker compose up
 ```
 
 - Grafana: http://localhost:3000 (anonymous viewer access is on by default; the
   dashboards live under the **vLLM** folder)
-- Prometheus: http://localhost:9090
-- Tempo: query API on :3200, OTLP receivers on :4317 (gRPC) / :4318 (HTTP)
+- Prometheus: http://localhost:9090 (loopback-only; see Security notes)
+- Tempo: query API on :3200, OTLP receivers on :4317 (gRPC) / :4318 (HTTP) — all
+  loopback-only
 
 Before starting, point `prometheus/prometheus.yml` at your running `ModelDeployment`
 instance:
@@ -46,11 +47,42 @@ Steps either way:
    that domain (scheme is already set to `https`).
 3. Deploy this stack. Enable **Public Networking** on the `grafana` service only —
    Prometheus and Tempo only need to be reachable from Grafana/each other internally.
-4. Set `GF_COOKIE_SAMESITE=none` and `GF_COOKIE_SECURE=true` on the Grafana service
-   (Railway serves it over HTTPS, so third-party iframe embedding needs this) and set
-   a real `GF_ADMIN_PASSWORD`.
+   Never enable Public Networking on `prometheus` (its remote-write receiver is
+   unauthenticated) or `tempo` (its OTLP receivers are unauthenticated).
+4. On the Grafana service, set:
+   - `GF_ADMIN_PASSWORD` — a real password (no default is baked in).
+   - `DASHBOARD_ORIGIN` — the exact origin (scheme + host, no path) of the deployed
+     `ObservabilityDashboard`, e.g. `https://dashboard-xxx.up.railway.app`. This is
+     the only origin Grafana's CSP will allow to iframe it.
+   - `GF_COOKIE_SAMESITE=none` and `GF_COOKIE_SECURE=true` (Railway serves Grafana
+     over HTTPS, and cross-origin iframe embedding needs `SameSite=None`, not the
+     local-dev `strict` fallback baked into `docker-compose.yml`).
 5. Copy Grafana's public domain — `ObservabilityDashboard` needs it (`VITE_GRAFANA_URL`)
    to embed the dashboard.
+
+## Security notes
+
+- **Embedding is scoped, not wide open.** `GF_SECURITY_ALLOW_EMBEDDING=true` alone
+  would let *any* site iframe this Grafana instance (it just drops
+  `X-Frame-Options: deny`, which has no per-origin allow-list). We additionally set a
+  CSP with `frame-ancestors 'self' ${DASHBOARD_ORIGIN}`, which is what actually
+  restricts framing to just your `ObservabilityDashboard` origin. Set `DASHBOARD_ORIGIN`
+  before deploying — it defaults to `http://localhost:5173` (the Vite dev server) for
+  local testing.
+- **No default admin password.** `docker-compose.yml` uses `${GF_ADMIN_PASSWORD:?...}`,
+  which fails startup instead of silently falling back to `admin`. Set it in `.env`
+  locally, or as a Service Variable on Railway.
+- **Prometheus and Tempo are loopback-only** (`127.0.0.1:<port>:<port>`) in
+  `docker-compose.yml`. `--web.enable-remote-write-receiver` (needed for Tempo's
+  metrics-generator) and Tempo's OTLP receivers are both unauthenticated by design in
+  these images, so they should never get a public Railway domain — container-to-
+  container traffic between the three services works over the compose/Railway private
+  network regardless of host port bindings.
+- **Residual risk (accepted for this PoC):** Tempo's `metrics_generator` will turn
+  spans from *any* OTLP producer that reaches it into Prometheus series, with no
+  service-name allow-list. Since the OTLP ports aren't published beyond loopback and
+  tracing from `ModelDeployment` is opt-in (see its README), the practical exposure is
+  low, but this isn't a hardened multi-tenant setup.
 
 ## Notes
 
