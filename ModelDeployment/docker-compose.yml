@@ -1,0 +1,26 @@
+services:
+  vllm:
+    build: .
+    container_name: vllm-model
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_NAME=${MODEL_NAME:-Qwen/Qwen3-1.7B}
+      - VLLM_DTYPE=${VLLM_DTYPE:-bfloat16}
+      - MAX_MODEL_LEN=${MAX_MODEL_LEN:-4096}
+      - MAX_NUM_SEQS=${MAX_NUM_SEQS:-16}
+      - VLLM_CPU_KVCACHE_SPACE=${VLLM_CPU_KVCACHE_SPACE:-4}
+      - VLLM_CPU_OMP_THREADS_BIND=${VLLM_CPU_OMP_THREADS_BIND:-auto}
+      - HF_TOKEN=${HF_TOKEN:-}
+      - VLLM_LOGGING_LEVEL=${VLLM_LOGGING_LEVEL:-DEBUG}
+      - PORT=8000
+    volumes:
+      - hf-cache:/app/.cache/huggingface
+    shm_size: "4gb"
+    cap_add:
+      - SYS_NICE
+    security_opt:
+      - seccomp=unconfined
+
+volumes:
+  hf-cache:
