@@ -48,9 +48,15 @@ This is a single Railway service (one Dockerfile, client build baked in).
 4. Set **Service Variables** (read at runtime by the Express server):
    - `VLLM_ENDPOINT` = the ModelDeployment public domain, e.g. `https://model-xxx.up.railway.app`
    - `VLLM_MODEL_NAME` = `Qwen/Qwen3-1.7B`
-5. Enable Public Networking so you can open the UI in a browser.
+   - `VLLM_API_KEY` = the same value set as `VLLM_API_KEY` on `ModelDeployment` — required
+     once that service is public, since it's an unauthenticated LLM API otherwise. The
+     server sends this as `Authorization: Bearer <key>`.
+5. Enable Public Networking so you can open the UI in a browser, and set this service's
+   public origin (e.g. `https://dashboard-xxx.up.railway.app`) as `DASHBOARD_ORIGIN` on
+   the `ObservabilityBackend` Grafana service — that's what its CSP uses to allow this
+   specific origin to embed the dashboard.
 
 If the embedded Grafana panel refuses to load in an iframe, double check
-`ObservabilityBackend`'s `GF_SECURITY_ALLOW_EMBEDDING=true` /
-`GF_SECURITY_COOKIE_SAMESITE=none` / `GF_SECURITY_COOKIE_SECURE=true` settings — browsers
-block cross-origin iframes without these.
+`ObservabilityBackend`'s `DASHBOARD_ORIGIN` matches this service's exact origin, and that
+`GF_SECURITY_COOKIE_SAMESITE=none` / `GF_SECURITY_COOKIE_SECURE=true` are set there —
+browsers block cross-origin iframes without these.

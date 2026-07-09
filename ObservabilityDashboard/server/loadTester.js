@@ -1,5 +1,6 @@
 const VLLM_ENDPOINT = process.env.VLLM_ENDPOINT || "http://localhost:8000";
 const VLLM_MODEL_NAME = process.env.VLLM_MODEL_NAME || "Qwen/Qwen3-1.7B";
+const VLLM_API_KEY = process.env.VLLM_API_KEY || "";
 const MAX_RECENT_ERRORS = 5;
 
 const state = {
@@ -27,9 +28,13 @@ function reset() {
 
 async function sendOneRequest(prompt, maxTokens) {
   const startedAt = Date.now();
+  const headers = { "Content-Type": "application/json" };
+  if (VLLM_API_KEY) {
+    headers.Authorization = `Bearer ${VLLM_API_KEY}`;
+  }
   const res = await fetch(`${VLLM_ENDPOINT}/v1/chat/completions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({
       model: VLLM_MODEL_NAME,
       messages: [{ role: "user", content: prompt }],
