@@ -46,7 +46,7 @@
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Trace ID" },
+            "matcher": { "id": "byName", "options": "traceID" },
             "properties": [
               {
                 "id": "links",
