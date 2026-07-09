@@ -1,10 +1,12 @@
 import express from "express";
 import path from "node:path";
+import { timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { startLoadTest, stopLoadTest, getStatus } from "./loadTester.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 8080;
+const DASHBOARD_API_KEY = process.env.DASHBOARD_API_KEY || "";
 
 const app = express();
 app.use(express.json());
@@ -14,6 +16,28 @@ function clamp(value, min, max, fallback) {
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
 }
+
+// This server holds VLLM_API_KEY and can fire authenticated requests at the
+// model. Without its own auth, anyone who can reach this service's public URL
+// gets a free proxy to burn model compute regardless of the upstream key.
+function requireDashboardKey(req, res, next) {
+  if (!DASHBOARD_API_KEY) {
+    // No key configured: only acceptable when this service isn't publicly
+    // reachable (local dev). See README before enabling Public Networking.
+    return next();
+  }
+  const provided = (req.get("x-dashboard-key") || "").trim();
+  const expected = DASHBOARD_API_KEY;
+  const match =
+    provided.length === expected.length &&
+    timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
+  if (!match) {
+    return res.status(401).json({ error: "Missing or invalid x-dashboard-key" });
+  }
+  next();
+}
+
+app.use("/api/loadtest", requireDashboardKey);
 
 app.post("/api/loadtest/start", (req, res) => {
   const body = req.body || {};

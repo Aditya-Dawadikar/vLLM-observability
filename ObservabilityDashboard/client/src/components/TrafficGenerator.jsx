@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const DEFAULT_PROMPT = "Explain what an observability stack is in two sentences.";
+const DASHBOARD_KEY_STORAGE = "vllm-observability-dashboard-key";
 
 export default function TrafficGenerator() {
   const [form, setForm] = useState({
@@ -11,11 +12,26 @@ export default function TrafficGenerator() {
   });
   const [status, setStatus] = useState(null);
   const [error, setError] = useState(null);
+  const [dashboardKey, setDashboardKey] = useState(
+    () => localStorage.getItem(DASHBOARD_KEY_STORAGE) || ""
+  );
   const pollRef = useRef(null);
+
+  const authHeaders = () => (dashboardKey ? { "x-dashboard-key": dashboardKey } : {});
+
+  const handleKeyChange = (e) => {
+    const value = e.target.value;
+    setDashboardKey(value);
+    localStorage.setItem(DASHBOARD_KEY_STORAGE, value);
+  };
 
   const fetchStatus = async () => {
     try {
-      const res = await fetch("/api/loadtest/status");
+      const res = await fetch("/api/loadtest/status", { headers: authHeaders() });
+      if (res.status === 401) {
+        setError("Dashboard key rejected — check the key below.");
+        return;
+      }
       const data = await res.json();
       setStatus(data);
       if (!data.running && pollRef.current) {
@@ -47,7 +63,7 @@ export default function TrafficGenerator() {
     try {
       const res = await fetch("/api/loadtest/start", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(form)
       });
       if (!res.ok) {
@@ -62,7 +78,7 @@ export default function TrafficGenerator() {
   };
 
   const handleStop = async () => {
-    await fetch("/api/loadtest/stop", { method: "POST" });
+    await fetch("/api/loadtest/stop", { method: "POST", headers: authHeaders() });
     await fetchStatus();
   };
 
@@ -70,6 +86,16 @@ export default function TrafficGenerator() {
 
   return (
     <div className="card">
+      <div className="field">
+        <label>Dashboard key</label>
+        <input
+          type="password"
+          placeholder="Only needed if DASHBOARD_API_KEY is set on the server"
+          value={dashboardKey}
+          onChange={handleKeyChange}
+        />
+      </div>
+
       <div className="field">
         <label>Prompt</label>
         <textarea value={form.prompt} onChange={handleChange("prompt")} disabled={running} />

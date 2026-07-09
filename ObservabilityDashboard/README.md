@@ -9,6 +9,16 @@ React (Vite) UI with:
 - **Embedded Grafana dashboard** — an iframe pointed at the vLLM dashboard served by
   `ObservabilityBackend`.
 
+## Authentication
+
+This server holds `VLLM_API_KEY` and will fire real, authenticated requests at the
+model on demand — so it needs its own gate, or anyone who can reach its public URL
+gets a free proxy to burn model compute. Set `DASHBOARD_API_KEY` (server env var) and
+enter the same value into the **Dashboard key** field in the UI; it's sent as an
+`x-dashboard-key` header on every `/api/loadtest/*` call and stored in the browser's
+`localStorage` so you don't have to retype it. Leave both unset only for loopback-only
+local testing — **required before enabling Public Networking on this service.**
+
 ## Local development
 
 Two dev servers (Vite on :5173 proxies `/api` to Express on :8080):
@@ -51,6 +61,9 @@ This is a single Railway service (one Dockerfile, client build baked in).
    - `VLLM_API_KEY` = the same value set as `VLLM_API_KEY` on `ModelDeployment` — required
      once that service is public, since it's an unauthenticated LLM API otherwise. The
      server sends this as `Authorization: Bearer <key>`.
+   - `DASHBOARD_API_KEY` = a strong random value — required once this service is
+     public. See Authentication above; enter the same value in the UI's Dashboard
+     key field to use the traffic generator.
 5. Enable Public Networking so you can open the UI in a browser, and set this service's
    public origin (e.g. `https://dashboard-xxx.up.railway.app`) as `DASHBOARD_ORIGIN` on
    the `ObservabilityBackend` Grafana service — that's what its CSP uses to allow this
