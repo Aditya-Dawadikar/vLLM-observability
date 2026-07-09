@@ -72,6 +72,18 @@ npm run dev:client   # terminal 4
 Open http://localhost:5173, start traffic, and watch the vLLM dashboard update in the
 embedded panel (and directly at http://localhost:3000).
 
+## Testing specific vLLM behaviors
+
+`ObservabilityDashboard` has a **Scenario** dropdown (Continuous batching / Prefix
+caching / Context capping / PagedAttention) that sets concurrency, max tokens, traffic
+mode, and target context length to shape traffic around each concept — e.g. "Prefix
+caching" sends requests sharing one long prompt prefix so Grafana's new "Prefix Cache
+Hit Rate" panel actually moves. The underlying engine settings themselves
+(`ENABLE_PREFIX_CACHING`, `BLOCK_SIZE`, `MAX_MODEL_LEN`, `MAX_NUM_SEQS`,
+`ENABLE_CHUNKED_PREFILL`) are deploy-time env vars on `ModelDeployment` — see its
+README's "Configurable engine behavior" table. Traffic also has a "Random" mode
+(varied prompts from a bundled dataset) alongside the original fixed-prompt behavior.
+
 ## What's real vs. stretch goal here
 
 - Prometheus + Grafana metrics is the core, verified path — vLLM exposes `/metrics`
