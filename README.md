@@ -89,7 +89,9 @@ shared prefix with a short random suffix — so no prompt text is entered in the
 
 - Prometheus + Grafana metrics is the core, verified path — vLLM exposes `/metrics`
   natively, no extra instrumentation needed.
-- Tempo is wired up (OTLP receivers, service-graph/span-metrics generator) but vLLM's
-  trace export (`--otlp-traces-endpoint`) is experimental upstream; see
-  `ModelDeployment/README.md` for how to try it. Without it, Tempo just runs idle,
-  which doesn't block the metrics dashboards.
+- Tempo tracing is wired end to end: `ModelDeployment` passes `--otlp-traces-endpoint`
+  (env var `OTLP_TRACES_ENDPOINT`, on by default for local docker-compose runs) so one
+  span per request lands in Tempo, and `ObservabilityDashboard`'s "Tempo Traces &
+  Timeline" tab lets you search recent traces and inspect a trace's span waterfall. See
+  `ModelDeployment/README.md`'s "Distributed tracing to Tempo" section for the Railway
+  wiring. Set `OTLP_TRACES_ENDPOINT` blank to disable.

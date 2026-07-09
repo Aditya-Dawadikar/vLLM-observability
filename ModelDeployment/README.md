@@ -83,8 +83,9 @@ the first request can take a while.
 3. Set Service Variables to override the defaults baked into the `Dockerfile`
    (`MODEL_NAME`, `VLLM_DTYPE`, `MAX_MODEL_LEN`, `MAX_NUM_SEQS`, `BLOCK_SIZE`,
    `ENABLE_PREFIX_CACHING`, `ENABLE_CHUNKED_PREFILL`, `VLLM_CPU_KVCACHE_SPACE`,
-   `VLLM_CPU_OMP_THREADS_BIND`, `HF_TOKEN`). **Set `VLLM_API_KEY` to a strong random
-   value** — see Authentication above.
+   `VLLM_CPU_OMP_THREADS_BIND`, `HF_TOKEN`, `OTLP_TRACES_ENDPOINT`,
+   `OTEL_SERVICE_NAME`). **Set `VLLM_API_KEY` to a strong random value** — see
+   Authentication above.
 4. Enable **Public Networking** on the service and note the generated
    `*.up.railway.app` domain — you'll need it for:
    - `ObservabilityBackend/prometheus/prometheus.yml` (scrape target)
@@ -94,15 +95,17 @@ the first request can take a while.
 
 Railway sets `$PORT` automatically; `entrypoint.sh` passes it through to `vllm serve`.
 
-## Optional: distributed tracing to Tempo
+## Distributed tracing to Tempo
 
-vLLM has experimental OpenTelemetry trace export via `--otlp-traces-endpoint`. To try
-it, add `opentelemetry-sdk`, `opentelemetry-exporter-otlp` to a custom layer in the
-`Dockerfile` and set:
+vLLM emits one OpenTelemetry trace per request via `--otlp-traces-endpoint`; the OTel
+SDK packages this needs ship bundled with vLLM, no extra install required.
+`entrypoint.sh` passes the flag whenever `OTLP_TRACES_ENDPOINT` is set — blank disables
+tracing entirely.
 
-```
-EXTRA_VLLM_ARGS=--otlp-traces-endpoint=grpc://<observability-backend-host>:4317
-```
-
-This is a stretch goal for the PoC — the core observability story here is the
-Prometheus metrics + Grafana dashboards, which need no extra setup.
+For local docker-compose runs where `ObservabilityBackend` is also up on the same host,
+`.env.example` defaults this to `grpc://host.docker.internal:4317`, which reaches
+Tempo's OTLP receiver (widened from loopback-only in `ObservabilityBackend`'s
+`docker-compose.yml` for exactly this). Traces then show up in `ObservabilityDashboard`'s
+Tempo tab. On Railway, point it at Tempo's private domain instead, e.g.
+`grpc://tempo.railway.internal:4317`, and add `OTLP_TRACES_ENDPOINT`/`OTEL_SERVICE_NAME`
+to the Service Variables listed in step 3 above.

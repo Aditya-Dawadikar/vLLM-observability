@@ -23,12 +23,15 @@ services:
     command:
       - "-config.file=/etc/tempo.yaml"
     ports:
-      # Loopback-only by default. Widen only if a ModelDeployment instance running
-      # outside this compose project (e.g. its own `docker compose up` on the same
-      # host) needs to reach the OTLP receivers via a host-published port.
+      # Query API stays loopback-only -- only Grafana (same compose network) needs it.
       - "127.0.0.1:3200:3200"   # Tempo query API
-      - "127.0.0.1:4317:4317"   # OTLP gRPC receiver
-      - "127.0.0.1:4318:4318"   # OTLP HTTP receiver
+      # OTLP receivers are widened (not loopback-only) so a ModelDeployment instance
+      # running as its own separate `docker compose up` on the same host can push
+      # spans in via host.docker.internal. These are unauthenticated write endpoints,
+      # same trade-off as Prometheus's remote-write receiver above -- acceptable for
+      # local/PoC use, not for a host with untrusted processes on its network.
+      - "4317:4317"   # OTLP gRPC receiver
+      - "4318:4318"   # OTLP HTTP receiver
     volumes:
       - ./tempo/tempo.yaml:/etc/tempo.yaml
       - tempo-data:/var/tempo

@@ -20,7 +20,13 @@ services:
       - VLLM_API_KEY=${VLLM_API_KEY:-}
       - HF_TOKEN=${HF_TOKEN:-}
       - VLLM_LOGGING_LEVEL=${VLLM_LOGGING_LEVEL:-INFO}
+      - OTLP_TRACES_ENDPOINT=${OTLP_TRACES_ENDPOINT:-}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-vllm}
       - PORT=8000
+    extra_hosts:
+      # Lets OTLP_TRACES_ENDPOINT point at a sibling ObservabilityBackend compose
+      # project's Tempo instance running on the same host (see its docker-compose.yml).
+      - "host.docker.internal:host-gateway"
     volumes:
       - hf-cache:/app/.cache/huggingface
     shm_size: "4gb"

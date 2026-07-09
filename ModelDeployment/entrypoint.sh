@@ -31,6 +31,15 @@ case "$ENABLE_CHUNKED_PREFILL" in
   false|0) CHUNKED_PREFILL_ARGS="--no-enable-chunked-prefill" ;;
 esac
 
+# OTLP trace export (one span per request) to Tempo. Unset = tracing off. The
+# OTel SDK packages this needs ship bundled with vLLM, no extra install required.
+OTLP_TRACES_ARGS=""
+if [ -n "$OTLP_TRACES_ENDPOINT" ]; then
+  export OTEL_EXPORTER_OTLP_TRACES_INSECURE=true
+  export OTEL_SERVICE_NAME="${OTEL_SERVICE_NAME:-vllm}"
+  OTLP_TRACES_ARGS="--otlp-traces-endpoint $OTLP_TRACES_ENDPOINT"
+fi
+
 exec vllm serve "${MODEL_NAME:-Qwen/Qwen3-1.7B}" \
   --host 0.0.0.0 \
   --port "${PORT:-8000}" \
@@ -41,4 +50,5 @@ exec vllm serve "${MODEL_NAME:-Qwen/Qwen3-1.7B}" \
   ${BLOCK_SIZE_ARGS} \
   ${PREFIX_CACHING_ARGS} \
   ${CHUNKED_PREFILL_ARGS} \
+  ${OTLP_TRACES_ARGS} \
   ${EXTRA_VLLM_ARGS}
