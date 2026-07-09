@@ -1,7 +1,16 @@
+import { useState } from "react";
 import TrafficGenerator from "./components/TrafficGenerator.jsx";
 import GrafanaEmbed from "./components/GrafanaEmbed.jsx";
+import TempoEmbed from "./components/TempoEmbed.jsx";
+
+const TABS = [
+  { id: "dashboard", label: "Grafana Dashboard" },
+  { id: "tempo", label: "Tempo Traces & Timeline" },
+];
 
 export default function App() {
+  const [activeTab, setActiveTab] = useState(TABS[0].id);
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -22,8 +31,20 @@ export default function App() {
       <main className="main">
         <div className="main-header">
           <h2>vLLM Dashboard</h2>
+          <div className="tabs">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`tab-button${activeTab === tab.id ? " active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <GrafanaEmbed />
+        {activeTab === "dashboard" ? <GrafanaEmbed /> : <TempoEmbed />}
       </main>
     </div>
   );

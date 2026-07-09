@@ -190,6 +190,33 @@ button {
   color: #c7cbd4;
 }
 
+.tabs {
+  display: flex;
+  gap: 6px;
+  background: #0f1115;
+  border: 1px solid #262a33;
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.tab-button {
+  background: transparent;
+  color: #a7acb8;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+
+.tab-button:hover {
+  color: #e6e8eb;
+}
+
+.tab-button.active {
+  background: #2f81f7;
+  color: white;
+}
+
 .grafana-frame-wrap {
   flex: 1;
   padding: 12px;
